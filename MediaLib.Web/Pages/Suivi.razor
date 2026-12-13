@@ -1,0 +1,142 @@
+﻿@page "/suivi"
+@attribute [Authorize(Roles = Roles.Bibliothecaire + "," + Roles.Admin)]
+@inject LoanApi Api
+
+<section class="track-hero">
+    <div>
+        <h1>Suivi des emprunts</h1>
+        <p>Surveillez les retours et enregistrez-les en un clic.</p>
+    </div>
+    @if (liste is not null)
+    {
+        <div class="stats">
+            <div class="stat"><strong>@liste.Count(e => e.DateRetourEffective is null && !e.EnRetard)</strong><span>En cours</span></div>
+            <div class="stat late"><strong>@liste.Count(e => e.DateRetourEffective is null && e.EnRetard)</strong><span>En retard</span></div>
+            <div class="stat"><strong>@liste.Count(e => e.DateRetourEffective is not null)</strong><span>Rendus</span></div>
+        </div>
+    }
+</section>
+
+<div class="toolbar">
+    <label class="switch">
+        <input type="checkbox" checked="@enRetard" @onchange="OnFiltre" />
+        <span class="slider"></span>
+        <span class="switch-label">Afficher uniquement les emprunts en retard</span>
+    </label>
+</div>
+
+@if (message != null)
+{
+    <div class="toast-msg @(ok ? "success" : "error")">
+        <span>@(ok ? "✓" : "⚠") @message</span>
+        <button @onclick="() => message = null">✕</button>
+    </div>
+}
+
+@if (liste is null)
+{
+    <div class="panel">
+        @for (var i = 0; i < 5; i++)
+        {
+            <div class="row-loan skeleton">
+                <div class="sk-line w-75"></div>
+                <div class="sk-line w-50"></div>
+            </div>
+        }
+    </div>
+}
+else if (!liste.Any())
+{
+    <div class="empty-state">
+        <div class="empty-icon">@(enRetard ? "🎉" : "📭")</div>
+        <h5>@(enRetard ? "Aucun emprunt en retard" : "Aucun emprunt")</h5>
+        <p>@(enRetard ? "Tous les livres sont rendus à temps." : "Les emprunts apparaîtront ici.")</p>
+    </div>
+}
+else
+{
+    <div class="panel">
+        <div class="row-head">
+            <span>Livre</span><span>Membre</span><span>Emprunté le</span><span>Retour prévu</span><span>Statut</span><span></span>
+        </div>
+
+        @foreach (var e in liste)
+        {
+            <div class="row-loan @(e.DateRetourEffective is null && e.EnRetard ? "late" : "")">
+                <div class="cell title" data-label="Livre">@e.LivreTitre</div>
+
+                <div class="cell member" data-label="Membre">
+                    <div class="avatar" style="--hue:@Hue(e.UtilisateurEmail)">@Initiale(e.UtilisateurEmail)</div>
+                    <span>@e.UtilisateurEmail</span>
+                </div>
+
+                <div class="cell" data-label="Emprunté le">@e.DateEmprunt.ToLocalTime().ToString("dd/MM/yyyy")</div>
+                <div class="cell" data-label="Retour prévu">@e.DateRetourPrevue.ToLocalTime().ToString("dd/MM/yyyy")</div>
+
+                <div class="cell" data-label="Statut">
+                    @if (e.DateRetourEffective is not null)
+                    {
+                        <span class="status done"><i></i>Rendu</span>
+                    }
+                    else if (e.EnRetard)
+                    {
+                        <span class="status late"><i></i>En retard</span>
+                    }
+                    else
+                    {
+                        <span class="status ok"><i></i>En cours</span>
+                    }
+                </div>
+
+                <div class="cell actions">
+                    @if (e.DateRetourEffective is null)
+                    {
+                        <button class="btn-return" disabled="@(busyId == e.Id)" @onclick="() => Retour(e.Id)">
+                            @if (busyId == e.Id)
+                            {
+                                <span class="spinner"></span>
+                            }
+                            else
+                            {
+                                <span>Retour</span>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<EmpruntDto>? liste;
+    private bool enRetard, ok;
+    private string? message;
+    private int? busyId;
+
+    protected override async Task OnInitializedAsync() => liste = await Api.ListerAsync(enRetard);
+
+    private async Task OnFiltre(ChangeEventArgs e)
+    {
+        enRetard = (bool)e.Value!;
+        liste = await Api.ListerAsync(enRetard);
+    }
+
+    private async Task Retour(int id)
+    {
+        busyId = id;
+        try
+        {
+            var r = await Api.RetourAsync(id);
+            ok = r.Ok; message = r.Ok ? "Retour enregistré." : r.Error;
+            liste = await Api.ListerAsync(enRetard);
+        }
+        finally { busyId = null; }
+    }
+
+    private static string Initiale(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? "?" : email[..1].ToUpper();
+
+    private static int Hue(string? s) =>
+        Math.Abs((s ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

@@ -1,0 +1,142 @@
+﻿@page "/gestion/auteurs"
+@attribute [Authorize(Roles = Roles.Bibliothecaire + "," + Roles.Admin)]
+@inject CatalogApi Api
+
+<section class="manage-hero">
+    <div>
+        <h1>Gestion des auteurs</h1>
+        <p>Ajoutez, modifiez ou supprimez les auteurs du catalogue.</p>
+    </div>
+    <div class="stat"><strong>@liste.Count</strong><span>Auteur(s)</span></div>
+</section>
+
+@if (message != null)
+{
+    <div class="toast-msg @(ok ? "success" : "error")">
+        <span>@(ok ? "✓" : "⚠") @message</span>
+        <button @onclick="() => message = null">✕</button>
+    </div>
+}
+
+<div class="manage-grid">
+    <!-- ===== Formulaire ===== -->
+    <aside class="form-card @(form.Id != 0 ? "editing" : "")">
+        <div class="form-title">
+            <span class="form-icon">@(form.Id == 0 ? "＋" : "✎")</span>
+            <h3>@(form.Id == 0 ? "Nouvel auteur" : "Modifier l'auteur")</h3>
+        </div>
+
+        <EditForm Model="form" OnValidSubmit="Enregistrer">
+            <DataAnnotationsValidator />
+
+            <div class="field">
+                <label>Prénom</label>
+                <InputText class="field-input" placeholder="Prénom" @bind-Value="form.Prenom" />
+                <ValidationMessage For="() => form.Prenom" />
+            </div>
+
+            <div class="field">
+                <label>Nom</label>
+                <InputText class="field-input" placeholder="Nom" @bind-Value="form.Nom" />
+                <ValidationMessage For="() => form.Nom" />
+            </div>
+
+            <div class="field">
+                <label>Biographie</label>
+                <InputTextArea class="field-input" rows="5" placeholder="Quelques lignes sur l'auteur…"
+                               @bind-Value="form.Biographie" />
+                <ValidationMessage For="() => form.Biographie" />
+            </div>
+
+            <div class="form-actions">
+                <button class="btn-submit">@(form.Id == 0 ? "Ajouter" : "Mettre à jour")</button>
+                @if (form.Id != 0)
+                {
+                    <button type="button" class="btn-ghost" @onclick="() => form = new()">Annuler</button>
+                }
+            </div>
+        </EditForm>
+    </aside>
+
+    <!-- ===== Liste ===== -->
+    <section class="list-card">
+        @if (!liste.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon">✍</div>
+                <h5>Aucun auteur</h5>
+                <p>Ajoutez votre premier auteur avec le formulaire.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var a in liste)
+            {
+                <div class="author-row @(form.Id == a.Id ? "is-editing" : "")">
+                    <div class="avatar" style="--hue:@Hue(a.Nom + a.Prenom)">@Initiales(a)</div>
+
+                    <div class="author-info">
+                        <div class="author-name">@a.Prenom @a.Nom</div>
+                        @if (!string.IsNullOrWhiteSpace(a.Biographie))
+                        {
+                            <div class="author-bio">@a.Biographie</div>
+                        }
+                    </div>
+
+                    <div class="row-actions">
+                        @if (confirmId == a.Id)
+                        {
+                            <span class="confirm-text">Supprimer ?</span>
+                            <button class="btn-mini danger-fill" @onclick="() => Supprimer(a.Id)">Confirmer</button>
+                            <button class="btn-mini" @onclick="() => confirmId = null">Annuler</button>
+                        }
+                        else
+                        {
+                            <button class="btn-mini primary"
+                        @onclick="() => form = new AuteurDto { Id = a.Id, Nom = a.Nom, Prenom = a.Prenom, Biographie = a.Biographie }">
+                                Modifier
+                            </button>
+                            <button class="btn-mini danger" @onclick="() => confirmId = a.Id">Supprimer</button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private List<AuteurDto> liste = new();
+    private AuteurDto form = new();
+    private int? confirmId;
+    private string? message;
+    private bool ok;
+
+    protected override async Task OnInitializedAsync() => liste = await Api.GetAuteursAsync();
+
+    private async Task Enregistrer()
+    {
+        var r = form.Id == 0 ? await Api.CreerAuteurAsync(form) : await Api.ModifierAuteurAsync(form);
+        ok = r.Ok; message = r.Ok ? "Auteur enregistré." : r.Error;
+        if (r.Ok) { form = new(); liste = await Api.GetAuteursAsync(); }
+    }
+
+    private async Task Supprimer(int id)
+    {
+        var r = await Api.SupprimerAuteurAsync(id);
+        ok = r.Ok; message = r.Ok ? "Auteur supprimé." : r.Error;   // 409 : lié à un livre
+        confirmId = null;
+        liste = await Api.GetAuteursAsync();
+    }
+
+    private static string Initiales(AuteurDto a)
+    {
+        var p = string.IsNullOrWhiteSpace(a.Prenom) ? "" : a.Prenom[..1];
+        var n = string.IsNullOrWhiteSpace(a.Nom) ? "" : a.Nom[..1];
+        var s = (p + n).ToUpper();
+        return s.Length > 0 ? s : "?";
+    }
+
+    private static int Hue(string? s) =>
+        Math.Abs((s ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

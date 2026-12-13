@@ -1,0 +1,284 @@
+.auth-wrap[b-e1jg0dsjtq] {
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.auth-card[b-e1jg0dsjtq] {
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    border: 1px solid #eef0f4;
+    border-radius: 20px;
+    padding: 2.25rem 2rem 1.75rem;
+    box-shadow: 0 20px 50px rgba(79, 70, 229, .15);
+    position: relative;
+    overflow: hidden;
+}
+
+    .auth-card[b-e1jg0dsjtq]::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 6px;
+        background: linear-gradient(90deg, #4f46e5, #7c3aed);
+    }
+
+.auth-logo[b-e1jg0dsjtq] {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    box-shadow: 0 8px 20px rgba(79, 70, 229, .3);
+}
+
+.auth-card h1[b-e1jg0dsjtq] {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.auth-sub[b-e1jg0dsjtq] {
+    color: #6b7280;
+    margin: .25rem 0 1.5rem;
+}
+
+/* ---------- Champs ---------- */
+.row-2[b-e1jg0dsjtq] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .9rem;
+}
+
+.field[b-e1jg0dsjtq] {
+    margin-bottom: 1.1rem;
+}
+
+    .field label[b-e1jg0dsjtq] {
+        display: block;
+        font-size: .85rem;
+        font-weight: 600;
+        margin-bottom: .35rem;
+        color: #374151;
+    }
+
+.auth-card[b-e1jg0dsjtq]  .field-input {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: .7rem .9rem;
+    background: #f9fafb;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+    .auth-card[b-e1jg0dsjtq]  .field-input:focus {
+        outline: 0;
+        background: #fff;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 4px #e0e7ff;
+    }
+
+    .auth-card[b-e1jg0dsjtq]  .field-input.invalid {
+        border-color: #ef4444;
+    }
+
+.auth-card[b-e1jg0dsjtq]  .validation-message {
+    color: #b91c1c;
+    font-size: .8rem;
+    margin-top: .3rem;
+}
+
+.pwd-box[b-e1jg0dsjtq] {
+    position: relative;
+}
+
+    .pwd-box[b-e1jg0dsjtq]  .field-input {
+        padding-right: 2.8rem;
+    }
+
+.pwd-toggle[b-e1jg0dsjtq] {
+    position: absolute;
+    right: .5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    font-size: 1.05rem;
+    opacity: .6;
+}
+
+    .pwd-toggle:hover[b-e1jg0dsjtq] {
+        opacity: 1;
+    }
+
+/* ---------- Règles du mot de passe ---------- */
+.rules[b-e1jg0dsjtq] {
+    list-style: none;
+    padding: 0;
+    margin: .6rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+    .rules li[b-e1jg0dsjtq] {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        font-size: .78rem;
+        font-weight: 600;
+        padding: .2rem .6rem;
+        border-radius: 999px;
+        background: #f3f4f6;
+        color: #6b7280;
+        transition: background .2s, color .2s;
+    }
+
+        .rules li i[b-e1jg0dsjtq] {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .rules li.ok[b-e1jg0dsjtq] {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+.match[b-e1jg0dsjtq] {
+    font-size: .8rem;
+    font-weight: 600;
+    margin-top: .35rem;
+}
+
+    .match.ok[b-e1jg0dsjtq] {
+        color: #15803d;
+    }
+
+    .match.ko[b-e1jg0dsjtq] {
+        color: #b91c1c;
+    }
+
+/* ---------- Erreur + bouton ---------- */
+.auth-error[b-e1jg0dsjtq] {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-radius: 12px;
+    padding: .7rem .9rem;
+    font-size: .9rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+
+.btn-submit[b-e1jg0dsjtq] {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .6rem;
+    border: 0;
+    border-radius: 12px;
+    padding: .8rem 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    box-shadow: 0 8px 20px rgba(79, 70, 229, .3);
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+}
+
+    .btn-submit:hover:not(:disabled)[b-e1jg0dsjtq] {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 26px rgba(79, 70, 229, .4);
+    }
+
+    .btn-submit:disabled[b-e1jg0dsjtq] {
+        opacity: .7;
+        cursor: not-allowed;
+    }
+
+.spinner[b-e1jg0dsjtq] {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, .4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin-b-e1jg0dsjtq .7s linear infinite;
+}
+
+@keyframes spin-b-e1jg0dsjtq {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.auth-foot[b-e1jg0dsjtq] {
+    text-align: center;
+    color: #6b7280;
+    margin: 1.4rem 0 0;
+    font-size: .92rem;
+}
+
+    .auth-foot a[b-e1jg0dsjtq] {
+        color: #4f46e5;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .auth-foot a:hover[b-e1jg0dsjtq] {
+            text-decoration: underline;
+        }
+
+@media (max-width: 480px) {
+    .row-2[b-e1jg0dsjtq] {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+/* ---------- Mode sombre ---------- */
+@media (prefers-color-scheme: dark) {
+    .auth-card[b-e1jg0dsjtq] {
+        background: #1f2937;
+        border-color: #374151;
+        color: #f3f4f6;
+    }
+
+    .field label[b-e1jg0dsjtq] {
+        color: #d1d5db;
+    }
+
+    .auth-card[b-e1jg0dsjtq]  .field-input {
+        background: #111827;
+        border-color: #374151;
+        color: #f3f4f6;
+    }
+
+        .auth-card[b-e1jg0dsjtq]  .field-input:focus {
+            background: #0b1220;
+            box-shadow: 0 0 0 4px #312e81;
+        }
+
+    .auth-sub[b-e1jg0dsjtq], .auth-foot[b-e1jg0dsjtq] {
+        color: #9ca3af;
+    }
+
+        .auth-foot a[b-e1jg0dsjtq] {
+            color: #a5b4fc;
+        }
+
+    .rules li[b-e1jg0dsjtq] {
+        background: #111827;
+        color: #9ca3af;
+    }
+
+        .rules li.ok[b-e1jg0dsjtq] {
+            background: #14532d;
+            color: #86efac;
+        }
+}

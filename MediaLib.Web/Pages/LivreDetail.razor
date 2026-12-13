@@ -1,0 +1,129 @@
+﻿@page "/livres/{Id:int}"
+@inject CatalogApi Api
+@inject LoanApi Loans
+
+<nav class="crumbs">
+    <a href="catalogue">← Retour au catalogue</a>
+</nav>
+
+@if (loading)
+{
+    <div class="detail skeleton">
+        <div class="detail-cover"></div>
+        <div class="detail-info">
+            <div class="sk-line w-75 tall"></div>
+            <div class="sk-line w-50"></div>
+            <div class="sk-line"></div>
+            <div class="sk-line"></div>
+            <div class="sk-line w-25"></div>
+        </div>
+    </div>
+}
+else if (livre is null)
+{
+    <div class="empty-state">
+        <div class="empty-icon">🔎</div>
+        <h5>Livre introuvable</h5>
+        <p>Ce livre n'existe pas ou a été retiré du catalogue.</p>
+        <a class="btn-primary-soft" href="catalogue">Parcourir le catalogue</a>
+    </div>
+}
+else
+{
+    <div class="detail">
+        <div class="detail-cover" style="--hue:@Hue(livre.Titre)">
+            <span class="cover-letter">@(string.IsNullOrWhiteSpace(livre.Titre) ? "?" : livre.Titre[..1].ToUpper())</span>
+        </div>
+
+        <div class="detail-info">
+            <span class="cat-pill">@livre.CategorieLibelle</span>
+            <h1>@livre.Titre</h1>
+
+            <div class="meta">
+                <span>✍ @livre.AuteurNom</span>
+                <span>📅 @livre.AnneePublication</span>
+                @if (!string.IsNullOrWhiteSpace(livre.ISBN))
+                {
+                    <span>🔖 ISBN @livre.ISBN</span>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(livre.Resume))
+            {
+                <p class="summary">@livre.Resume</p>
+            }
+
+            <div class="availability @(livre.NombreDisponibles > 0 ? "ok" : "ko")">
+                <div class="av-head">
+                    <strong>
+                        @(livre.NombreDisponibles > 0 ? "Disponible" : "Indisponible")
+                    </strong>
+                    <span>@livre.NombreDisponibles / @livre.NombreExemplaires exemplaire(s)</span>
+                </div>
+                <div class="av-bar"><div class="av-fill" style="width:@Pourcentage%"></div></div>
+            </div>
+
+            <div class="actions">
+                <AuthorizeView>
+                    <Authorized>
+                        <button class="btn-borrow" disabled="@(livre.NombreDisponibles == 0 || busy)" @onclick="Emprunter">
+                            @if (busy)
+                            {
+                                <span class="spinner"></span>
+
+                                <span>Enregistrement…</span>
+                            }
+                            else
+                            {
+                                <span>Emprunter ce livre</span>
+                            }
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn-borrow link" href="connexion?returnUrl=livres/@Id">Connectez-vous pour emprunter</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+
+            @if (message != null)
+            {
+                <div class="toast-msg @(ok ? "success" : "error")">
+                    <span>@(ok ? "✓" : "⚠") @message</span>
+                    <button @onclick="() => message = null">✕</button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private LivreDto? livre;
+    private bool loading = true, busy, ok;
+    private string? message;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        livre = await Api.GetLivreAsync(Id);
+        loading = false;
+    }
+
+    private async Task Emprunter()
+    {
+        busy = true;
+        var r = await Loans.EmprunterAsync(Id);
+        ok = r.Ok;
+        message = r.Ok ? "Emprunt enregistré. Retour prévu sous 21 jours." : r.Error;
+        if (r.Ok) livre = await Api.GetLivreAsync(Id);
+        busy = false;
+    }
+
+    private int Pourcentage =>
+        livre is { NombreExemplaires: > 0 }
+            ? (int)Math.Round(100.0 * livre.NombreDisponibles / livre.NombreExemplaires)
+            : 0;
+
+    private static int Hue(string? titre) =>
+        Math.Abs((titre ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

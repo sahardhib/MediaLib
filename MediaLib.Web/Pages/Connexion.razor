@@ -1,0 +1,73 @@
+﻿@page "/connexion"
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-logo">📚</div>
+        <h1>Bon retour !</h1>
+        <p class="auth-sub">Connectez-vous pour accéder à votre espace.</p>
+
+        <EditForm Model="model" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+
+            <div class="field">
+                <label>E-mail</label>
+                <InputText class="field-input" type="email" placeholder="vous@exemple.com"
+                           autocomplete="username" @bind-Value="model.Email" />
+                <ValidationMessage For="() => model.Email" />
+            </div>
+
+            <div class="field">
+                <label>Mot de passe</label>
+                <div class="pwd-box">
+                    <InputText class="field-input" type="@(showPwd ? "text" : "password")"
+                               placeholder="••••••••" autocomplete="current-password"
+                               @bind-Value="model.MotDePasse" />
+                    <button type="button" class="pwd-toggle" tabindex="-1"
+                            @onclick="() => showPwd = !showPwd">@(showPwd ? "🙈" : "👁")</button>
+                </div>
+                <ValidationMessage For="() => model.MotDePasse" />
+            </div>
+
+            @if (error != null)
+            {
+                <div class="auth-error">⚠ @error</div>
+            }
+
+            <button class="btn-submit" disabled="@busy">
+                @if (busy)
+                {
+                    <span class="spinner"></span><span>Connexion…</span>
+                }
+                else
+                {
+                    <span>Se connecter</span>
+                }
+            </button>
+        </EditForm>
+
+        <p class="auth-foot">Pas encore de compte ? <a href="inscription">Créer un compte</a></p>
+    </div>
+</div>
+
+@code {
+    [Parameter, SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    private ConnexionDto model = new();
+    private string? error;
+    private bool busy;
+    private bool showPwd;
+
+    private async Task Submit()
+    {
+        busy = true; error = null;
+        var r = await Auth.LoginAsync(model);
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }
+
+        // retour à la page demandée (uniquement une URL relative : pas de redirection ouverte)
+        var target = ReturnUrl;
+        if (string.IsNullOrEmpty(target) || target.Contains("://") || target.StartsWith("//")) target = "";
+        Nav.NavigateTo(target);
+    }
+}

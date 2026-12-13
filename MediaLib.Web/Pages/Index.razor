@@ -1,0 +1,81 @@
+﻿@page "/"
+@inject CatalogApi Api
+
+<section class="home-hero">
+    <div class="hero-text">
+        <span class="hero-pill">📚 Médiathèque</span>
+        <h1>Bienvenue à la médiathèque <span>MediaLib</span></h1>
+        <p>Consultez le catalogue et empruntez vos prochaines lectures en quelques clics.</p>
+
+        <div class="hero-rules">
+            <div class="rule"><strong>@MaxEmprunts</strong><span>livres maximum</span></div>
+            <div class="rule"><strong>@DureeJours</strong><span>jours d'emprunt</span></div>
+        </div>
+
+        <a class="btn-cta" href="catalogue">Parcourir le catalogue →</a>
+    </div>
+    <div class="hero-deco" aria-hidden="true">
+        <div class="book b1"></div>
+        <div class="book b2"></div>
+        <div class="book b3"></div>
+    </div>
+</section>
+
+<div class="section-head">
+    <h3>Derniers livres ajoutés</h3>
+    <a href="catalogue">Voir tout →</a>
+</div>
+
+@if (livres is null)
+{
+    <div class="book-grid">
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="book-card skeleton">
+                <div class="book-cover"></div>
+                <div class="book-body">
+                    <div class="sk-line w-75"></div>
+                    <div class="sk-line w-50"></div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else if (livres.Count == 0)
+{
+    <p class="text-muted">Aucun livre pour le moment.</p>
+}
+else
+{
+    <div class="book-grid">
+        @foreach (var l in livres)
+        {
+            <article class="book-card">
+                <div class="book-cover" style="--hue:@Hue(l.Titre)">
+                    <span class="cover-letter">@(string.IsNullOrWhiteSpace(l.Titre) ? "?" : l.Titre[..1].ToUpper())</span>
+                    <span class="cover-new">Nouveau</span>
+                </div>
+                <div class="book-body">
+                    <h5 class="book-title" title="@l.Titre">@l.Titre</h5>
+                    <div class="book-author">@l.AuteurNom</div>
+                    <div class="book-footer">
+                        <a href="livres/@l.Id" class="btn-detail">Détail →</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private const int MaxEmprunts = 5;
+    private const int DureeJours = 21;
+
+    private List<LivreDto>? livres;
+
+    protected override async Task OnInitializedAsync()
+        => livres = (await Api.GetLivresAsync(null, null, "recent", 1, 6)).Items.ToList();
+
+    private static int Hue(string? titre) =>
+        Math.Abs((titre ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

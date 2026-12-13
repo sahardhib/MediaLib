@@ -1,0 +1,225 @@
+﻿@page "/gestion/livres"
+@attribute [Authorize(Roles = Roles.Bibliothecaire + "," + Roles.Admin)]
+@inject CatalogApi Api
+
+<section class="manage-hero">
+    <div>
+        <h1>Gestion des livres</h1>
+        <p>Ajoutez, modifiez ou retirez des ouvrages du catalogue.</p>
+    </div>
+</section>
+
+@if (message != null)
+{
+    <div class="toast-msg @(ok ? "success" : "error")">
+        <span>@(ok ? "✓" : "⚠") @message</span>
+        <button @onclick="() => message = null">✕</button>
+    </div>
+}
+
+<!-- ===== Formulaire ===== -->
+<div class="form-card @(editId != null ? "editing" : "")">
+    <div class="form-title">
+        <span class="form-icon">@(editId is null ? "＋" : "✎")</span>
+        <h3>@(editId is null ? "Nouveau livre" : $"Modifier le livre n°{editId}")</h3>
+    </div>
+
+    <EditForm Model="form" OnValidSubmit="Enregistrer">
+        <DataAnnotationsValidator />
+
+        <div class="form-grid">
+            <div class="field span-6">
+                <label>Titre</label>
+                <InputText class="field-input" @bind-Value="form.Titre" />
+                <ValidationMessage For="() => form.Titre" />
+            </div>
+            <div class="field span-3">
+                <label>ISBN</label>
+                <InputText class="field-input" @bind-Value="form.ISBN" />
+                <ValidationMessage For="() => form.ISBN" />
+            </div>
+            <div class="field span-3">
+                <label>Année</label>
+                <InputNumber class="field-input" @bind-Value="form.AnneePublication" />
+                <ValidationMessage For="() => form.AnneePublication" />
+            </div>
+
+            <div class="field span-4">
+                <label>Auteur</label>
+                <InputSelect class="field-input" @bind-Value="form.AuteurId">
+                    <option value="0">-- choisir --</option>
+                    @foreach (var a in auteurs)
+                    {
+                        <option value="@a.Id">@a.Prenom @a.Nom</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => form.AuteurId" />
+            </div>
+            <div class="field span-4">
+                <label>Catégorie</label>
+                <InputSelect class="field-input" @bind-Value="form.CategorieId">
+                    <option value="0">-- choisir --</option>
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Id">@c.Libelle</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => form.CategorieId" />
+            </div>
+            <div class="field span-4">
+                <label>Exemplaires</label>
+                <InputNumber class="field-input" @bind-Value="form.NombreExemplaires" />
+                <ValidationMessage For="() => form.NombreExemplaires" />
+            </div>
+
+            <div class="field span-12">
+                <label>URL de la couverture <span class="optional">(optionnel)</span></label>
+                <InputText class="field-input" placeholder="https://…" @bind-Value="form.CouvertureUrl" />
+                <ValidationMessage For="() => form.CouvertureUrl" />
+            </div>
+            <div class="field span-12">
+                <label>Résumé</label>
+                <InputTextArea class="field-input" rows="4" @bind-Value="form.Resume" />
+                <ValidationMessage For="() => form.Resume" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-submit">@(editId is null ? "Enregistrer" : "Mettre à jour")</button>
+            @if (editId != null)
+            {
+                <button type="button" class="btn-ghost" @onclick="Reset">Annuler</button>
+            }
+        </div>
+    </EditForm>
+</div>
+
+<!-- ===== Liste ===== -->
+@if (livres is null)
+{
+    <div class="list-card">
+        @for (var i = 0; i < 4; i++)
+        {
+            <div class="book-row skeleton">
+                <div class="thumb"></div>
+                <div class="grow"><div class="sk-line w-50"></div><div class="sk-line w-25"></div></div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="list-card">
+        @foreach (var l in livres.Items)
+        {
+            <div class="book-row @(editId == l.Id ? "is-editing" : "")">
+                <div class="book-main">
+                    @if (!string.IsNullOrWhiteSpace(l.CouvertureUrl))
+                    {
+                        <img class="thumb" src="@l.CouvertureUrl" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="thumb letter" style="--hue:@Hue(l.Titre)">@Initiale(l.Titre)</div>
+                    }
+                    <div class="book-text">
+                        <div class="book-title">@l.Titre</div>
+                        <div class="book-sub">@l.AuteurNom</div>
+                    </div>
+                </div>
+
+                <div class="book-isbn" data-label="ISBN">@l.ISBN</div>
+
+                <div class="book-stock" data-label="Stock">
+                    <div class="stock-top">
+                        <strong>@l.NombreDisponibles</strong><span>/ @l.NombreExemplaires</span>
+                    </div>
+                    <div class="stock-bar">
+                        <div class="stock-fill @(l.NombreDisponibles == 0 ? "empty" : "")" style="width:@Pct(l)%"></div>
+                    </div>
+                </div>
+
+                <div class="row-actions">
+                    @if (confirmId == l.Id)
+                    {
+                        <span class="confirm-text">Supprimer ?</span>
+                        <button class="btn-mini danger-fill" @onclick="() => Supprimer(l.Id)">Oui</button>
+                        <button class="btn-mini" @onclick="() => confirmId = null">Non</button>
+                    }
+                    else
+                    {
+                        <button class="btn-mini primary" @onclick="() => Editer(l)">Modifier</button>
+                        <button class="btn-mini danger" @onclick="() => confirmId = l.Id">Supprimer</button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <nav class="pager">
+        <button disabled="@(pageCourante <= 1)" @onclick="() => Charger(pageCourante - 1)">←</button>
+        <span>Page <strong>@pageCourante</strong> / @Math.Max(1, livres.TotalPages)</span>
+        <button disabled="@(pageCourante >= livres.TotalPages)" @onclick="() => Charger(pageCourante + 1)">→</button>
+    </nav>
+}
+
+@code {
+    private PagedResult<LivreDto>? livres;
+    private List<AuteurDto> auteurs = new();
+    private List<CategorieDto> categories = new();
+    private LivreSaveDto form = new();
+    private int? editId, confirmId;
+    private int pageCourante = 1;
+    private string? message;
+    private bool ok;
+
+    protected override async Task OnInitializedAsync()
+    {
+        auteurs = await Api.GetAuteursAsync();
+        categories = await Api.GetCategoriesAsync();
+        await Charger(1);
+    }
+
+    private async Task Charger(int p) { pageCourante = p; livres = await Api.GetLivresAsync(null, null, "titre", p, 10); }
+
+    private void Editer(LivreDto l)
+    {
+        editId = l.Id;
+        form = new LivreSaveDto
+            {
+                Titre = l.Titre,
+                ISBN = l.ISBN,
+                Resume = l.Resume,
+                AnneePublication = l.AnneePublication,
+                NombreExemplaires = l.NombreExemplaires,
+                CouvertureUrl = l.CouvertureUrl,
+                AuteurId = l.AuteurId,
+                CategorieId = l.CategorieId
+            };
+    }
+    private void Reset() { editId = null; form = new(); }
+
+    private async Task Enregistrer()
+    {
+        var r = editId is null ? await Api.CreerLivreAsync(form) : await Api.ModifierLivreAsync(editId.Value, form);
+        ok = r.Ok; message = r.Ok ? "Livre enregistré." : r.Error;
+        if (r.Ok) { Reset(); await Charger(pageCourante); }
+    }
+
+    private async Task Supprimer(int id)
+    {
+        var r = await Api.SupprimerLivreAsync(id);
+        ok = r.Ok; message = r.Ok ? "Livre supprimé." : r.Error;
+        confirmId = null;
+        if (r.Ok) await Charger(pageCourante);
+    }
+
+    private static int Pct(LivreDto l) =>
+        l.NombreExemplaires > 0 ? (int)Math.Round(100.0 * l.NombreDisponibles / l.NombreExemplaires) : 0;
+
+    private static string Initiale(string? s) =>
+        string.IsNullOrWhiteSpace(s) ? "?" : s[..1].ToUpper();
+
+    private static int Hue(string? s) =>
+        Math.Abs((s ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

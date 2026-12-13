@@ -1,0 +1,12 @@
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\bin\Debug\net6.0\MediaLib.Shared.deps.json
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\bin\Debug\net6.0\MediaLib.Shared.dll
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\bin\Debug\net6.0\MediaLib.Shared.pdb
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.csproj.AssemblyReference.cache
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.GeneratedMSBuildEditorConfig.editorconfig
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.AssemblyInfoInputs.cache
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.AssemblyInfo.cs
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.csproj.CoreCompileInputs.cache
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.dll
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\refint\MediaLib.Shared.dll
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\MediaLib.Shared.pdb
+D:\Master2\.Net\les ateliers\tp\MediaLib\MediaLib.Shared\obj\Debug\net6.0\ref\MediaLib.Shared.dll

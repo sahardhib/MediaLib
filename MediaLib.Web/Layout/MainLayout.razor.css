@@ -1,0 +1,30 @@
+﻿.app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-main {
+    flex: 1;
+}
+
+.app-footer {
+    border-top: 1px solid #e5e7eb;
+    padding: 1.1rem 0;
+    color: #6b7280;
+    font-size: .88rem;
+}
+
+    .app-footer .container {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+@media (prefers-color-scheme: dark) {
+    .app-footer {
+        border-color: #374151;
+        color: #9ca3af;
+    }
+}

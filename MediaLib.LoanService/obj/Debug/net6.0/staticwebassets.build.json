@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "dWP4wsEXMHpM01L9C4ATqk6z+ZFvkGJgprYhPl/tb8E=",
+  "Source": "MediaLib.LoanService",
+  "BasePath": "_content/MediaLib.LoanService",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

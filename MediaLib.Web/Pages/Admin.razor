@@ -1,0 +1,112 @@
+﻿@page "/admin"
+@attribute [Authorize(Roles = Roles.Admin)]
+@inject AdminApi Api
+
+<section class="admin-hero">
+    <div>
+        <h1>Administration</h1>
+        <p>Gérez les rôles et l'accès des utilisateurs.</p>
+    </div>
+    @if (users is not null)
+    {
+        <div class="stats">
+            <div class="stat"><strong>@users.Count</strong><span>Utilisateurs</span></div>
+            <div class="stat"><strong>@users.Count(u => u.EstActif)</strong><span>Actifs</span></div>
+            <div class="stat"><strong>@users.Count(u => !u.EstActif)</strong><span>Désactivés</span></div>
+        </div>
+    }
+</section>
+
+@if (message != null)
+{
+    <div class="toast-msg @(ok ? "success" : "error")">
+        <span>@(ok ? "✓" : "⚠") @message</span>
+        <button @onclick="() => message = null">✕</button>
+    </div>
+}
+
+@if (users is null)
+{
+    <div class="panel">
+        @for (var i = 0; i < 5; i++)
+        {
+            <div class="user-row skeleton">
+                <div class="avatar"></div>
+                <div class="grow"><div class="sk-line w-50"></div><div class="sk-line w-25"></div></div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="panel">
+        <div class="user-head">
+            <span>Utilisateur</span><span>Rôle</span><span>Statut</span><span></span>
+        </div>
+
+        @foreach (var u in users)
+        {
+            <div class="user-row @(u.EstActif ? "" : "inactive")">
+                <div class="user-id">
+                    <div class="avatar" style="--hue:@Hue(u.Email)">@Initiales(u)</div>
+                    <div>
+                        <div class="user-name">@u.Prenom @u.Nom</div>
+                        <div class="user-mail">@u.Email</div>
+                    </div>
+                </div>
+
+                <div>
+                    <select class="role-select" value="@u.Role"
+                    @onchange="e => ChangerRole(u, e.Value!.ToString()!)">
+                        <option value="@Roles.Membre">Membre</option>
+                        <option value="@Roles.Bibliothecaire">Bibliothécaire</option>
+                        <option value="@Roles.Admin">Admin</option>
+                    </select>
+                </div>
+
+                <div>
+                    <span class="status @(u.EstActif ? "ok" : "off")"><i></i>@(u.EstActif ? "Actif" : "Désactivé")</span>
+                </div>
+
+                <div class="actions">
+                    <button class="btn-toggle @(u.EstActif ? "danger" : "primary")" @onclick="() => Basculer(u)">
+                        @(u.EstActif ? "Désactiver" : "Activer")
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<UtilisateurDto>? users;
+    private string? message;
+    private bool ok;
+
+    protected override async Task OnInitializedAsync() => users = await Api.GetUtilisateursAsync();
+
+    private async Task ChangerRole(UtilisateurDto u, string role)
+    {
+        var r = await Api.ChangerRoleAsync(u.Id, role);
+        ok = r.Ok; message = r.Ok ? "Rôle mis à jour." : r.Error;
+        users = await Api.GetUtilisateursAsync();
+    }
+
+    private async Task Basculer(UtilisateurDto u)
+    {
+        var r = await Api.ActivationAsync(u.Id, !u.EstActif);
+        ok = r.Ok; message = r.Ok ? "Statut mis à jour." : r.Error;
+        users = await Api.GetUtilisateursAsync();
+    }
+
+    private static string Initiales(UtilisateurDto u)
+    {
+        var p = string.IsNullOrWhiteSpace(u.Prenom) ? "" : u.Prenom[..1];
+        var n = string.IsNullOrWhiteSpace(u.Nom) ? "" : u.Nom[..1];
+        var s = (p + n).ToUpper();
+        return s.Length > 0 ? s : "?";
+    }
+
+    private static int Hue(string? s) =>
+        Math.Abs((s ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

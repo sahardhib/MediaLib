@@ -1,0 +1,79 @@
+﻿@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<header class="topbar">
+    <div class="container bar-inner">
+        <a class="brand" href="" @onclick="Fermer">
+            <span class="brand-logo">📚</span>
+            <span class="brand-name">Media<span>Lib</span></span>
+        </a>
+
+        <button class="burger" aria-label="Menu" @onclick="() => ouvert = !ouvert">
+            @(ouvert ? "✕" : "☰")
+        </button>
+
+        <nav class="links @(ouvert ? "open" : "")">
+            <div class="links-main">
+                <NavLink class="nav-pill" href="" Match="NavLinkMatch.All" @onclick="Fermer">Accueil</NavLink>
+                <NavLink class="nav-pill" href="catalogue" @onclick="Fermer">Catalogue</NavLink>
+
+                <AuthorizeView>
+                    <Authorized>
+                        <NavLink class="nav-pill" href="mes-emprunts" @onclick="Fermer">Mes emprunts</NavLink>
+                    </Authorized>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="Bibliothecaire,Admin">
+                    <NavLink class="nav-pill" href="suivi" @onclick="Fermer">Suivi des emprunts</NavLink>
+
+                    <div class="dropdown-x @(gestionOuvert ? "show" : "")">
+                        <button class="nav-pill as-btn" @onclick="() => gestionOuvert = !gestionOuvert">
+                            Gestion <span class="caret">▾</span>
+                        </button>
+                        <div class="menu">
+                            <NavLink class="menu-item" href="gestion/livres" @onclick="Fermer">📖 Livres</NavLink>
+                            <NavLink class="menu-item" href="gestion/auteurs" @onclick="Fermer">✍ Auteurs</NavLink>
+                            <NavLink class="menu-item" href="gestion/categories" @onclick="Fermer">🏷 Catégories</NavLink>
+                        </div>
+                    </div>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="Admin">
+                    <NavLink class="nav-pill" href="admin" @onclick="Fermer">Administration</NavLink>
+                </AuthorizeView>
+            </div>
+
+            <div class="links-auth">
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="user-chip" title="@context.User.Identity?.Name">
+                            <span class="user-avatar">@Initiale(context.User.Identity?.Name)</span>
+                            <span class="user-name">@context.User.Identity?.Name</span>
+                        </div>
+                        <button class="btn-logout" @onclick="Logout">Déconnexion</button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <NavLink class="nav-pill" href="connexion" @onclick="Fermer">Connexion</NavLink>
+                        <a class="btn-register" href="inscription" @onclick="Fermer">Inscription</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </nav>
+    </div>
+</header>
+
+@code {
+    private bool ouvert, gestionOuvert;
+
+    private void Fermer() { ouvert = false; gestionOuvert = false; }
+
+    private async Task Logout()
+    {
+        Fermer();
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("");
+    }
+
+    private static string Initiale(string? s) =>
+        string.IsNullOrWhiteSpace(s) ? "?" : s[..1].ToUpper();
+}

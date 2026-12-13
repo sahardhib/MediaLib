@@ -1,0 +1,14 @@
+﻿@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <NavMenu />
+
+    <main class="container py-4 app-main">@Body</main>
+
+    <footer class="app-footer">
+        <div class="container">
+            <span>📚 <strong>MediaLib</strong> · Médiathèque</span>
+            <span>© @DateTime.Now.Year</span>
+        </div>
+    </footer>
+</div>

@@ -1,0 +1,124 @@
+﻿@page "/mes-emprunts"
+@attribute [Authorize]
+@inject LoanApi Api
+
+<section class="loans-hero">
+    <div>
+        <h1>Mes emprunts</h1>
+        <p>Suivez vos lectures en cours et vos dates de retour.</p>
+    </div>
+
+    @if (liste is not null)
+    {
+        <div class="quota">
+            <div class="quota-top">
+                <strong>@enCours.Count</strong><span>/ @MaxEmprunts emprunts</span>
+            </div>
+            <div class="quota-slots">
+                @for (var i = 0; i < MaxEmprunts; i++)
+                {
+                    <i class="@(i < enCours.Count ? "full" : "")"></i>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@if (liste is null)
+{
+    <div class="loan-grid">
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="loan-card skeleton">
+                <div class="sk-line w-75"></div>
+                <div class="sk-line w-50"></div>
+                <div class="sk-line w-25"></div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="section-head">
+        <h3>En cours</h3>
+        <span class="count-pill">@enCours.Count</span>
+    </div>
+
+    @if (!enCours.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">📖</div>
+            <h5>Aucun emprunt en cours</h5>
+            <p>Parcourez le catalogue pour choisir votre prochaine lecture.</p>
+            <a class="btn-soft" href="catalogue">Parcourir le catalogue</a>
+        </div>
+    }
+    else
+    {
+        <div class="loan-grid">
+            @foreach (var e in enCours)
+            {
+                var jours = JoursRestants(e);
+                <article class="loan-card @(e.EnRetard ? "late" : jours <= 3 ? "soon" : "")">
+                    <div class="loan-top">
+                        <a class="loan-title" href="livres/@e.LivreId">@e.LivreTitre</a>
+                        <span class="due @(e.EnRetard ? "late" : jours <= 3 ? "soon" : "ok")">
+                            @Echeance(e, jours)
+                        </span>
+                    </div>
+                    <div class="loan-dates">
+                        <div><span>Emprunté le</span><strong>@e.DateEmprunt.ToLocalTime().ToString("dd/MM/yyyy")</strong></div>
+                        <div><span>Retour prévu</span><strong>@e.DateRetourPrevue.ToLocalTime().ToString("dd/MM/yyyy")</strong></div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+
+    <div class="section-head mt-section">
+        <h3>Historique</h3>
+        <span class="count-pill">@historique.Count</span>
+    </div>
+
+    @if (!historique.Any())
+    {
+        <p class="muted">Aucun livre rendu pour le moment.</p>
+    }
+    else
+    {
+        <div class="history">
+            <div class="h-head"><span>Livre</span><span>Emprunté le</span><span>Rendu le</span></div>
+            @foreach (var e in historique)
+            {
+                <div class="h-row">
+                    <span class="h-title">@e.LivreTitre</span>
+                    <span>@e.DateEmprunt.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                    <span class="returned">✓ @e.DateRetourEffective?.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private const int MaxEmprunts = 5;
+
+    private List<EmpruntDto>? liste;
+    private List<EmpruntDto> enCours = new();
+    private List<EmpruntDto> historique = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        liste = await Api.MesEmpruntsAsync();
+        enCours = liste.Where(e => e.DateRetourEffective is null).ToList();
+        historique = liste.Where(e => e.DateRetourEffective is not null).ToList();
+    }
+
+    private static int JoursRestants(EmpruntDto e) =>
+        (e.DateRetourPrevue.ToLocalTime().Date - DateTime.Today).Days;
+
+    private static string Echeance(EmpruntDto e, int jours) =>
+        e.EnRetard ? (jours < 0 ? $"⚠ En retard de {-jours} j" : "⚠ En retard")
+        : jours == 0 ? "Dernier jour"
+        : $"J-{jours}";
+}

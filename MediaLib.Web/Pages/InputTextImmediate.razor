@@ -1,0 +1,6 @@
+﻿@inherits InputText
+
+<input @attributes="AdditionalAttributes"
+       class="@CssClass"
+       value="@CurrentValueAsString"
+       @oninput="e => CurrentValueAsString = e.Value?.ToString()" />

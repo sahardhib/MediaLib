@@ -1,0 +1,114 @@
+﻿@page "/inscription"
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-logo">✨</div>
+        <h1>Créer un compte</h1>
+        <p class="auth-sub">Rejoignez MediaLib et empruntez vos prochaines lectures.</p>
+
+        <EditForm Model="model" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+
+            <div class="row-2">
+                <div class="field">
+                    <label>Prénom</label>
+                    <InputText class="field-input" placeholder="Prénom" autocomplete="given-name"
+                               @bind-Value="model.Prenom" />
+                    <ValidationMessage For="() => model.Prenom" />
+                </div>
+                <div class="field">
+                    <label>Nom</label>
+                    <InputText class="field-input" placeholder="Nom" autocomplete="family-name"
+                               @bind-Value="model.Nom" />
+                    <ValidationMessage For="() => model.Nom" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label>E-mail</label>
+                <InputText class="field-input" type="email" placeholder="vous@exemple.com"
+                           autocomplete="username" @bind-Value="model.Email" />
+                <ValidationMessage For="() => model.Email" />
+            </div>
+
+            <div class="field">
+                <label>Mot de passe</label>
+                <div class="pwd-box">
+                    <InputTextImmediate class="field-input" type="@(showPwd ? "text" : "password")"
+                                        placeholder="••••••••" autocomplete="new-password"
+                                        @bind-Value="model.MotDePasse" />
+                    <button type="button" class="pwd-toggle" tabindex="-1"
+                            @onclick="() => showPwd = !showPwd">
+                        @(showPwd ? "🙈" : "👁")
+                    </button>
+                </div>
+                <ValidationMessage For="() => model.MotDePasse" />
+
+                <ul class="rules">
+                    <li class="@(HasLength ? "ok" : "")"><i></i>8 caractères minimum</li>
+                    <li class="@(HasUpper ? "ok" : "")"><i></i>1 majuscule</li>
+                    <li class="@(HasDigit ? "ok" : "")"><i></i>1 chiffre</li>
+                </ul>
+            </div>
+
+            <div class="field">
+                <label>Confirmation</label>
+                <InputTextImmediate class="field-input" type="@(showPwd ? "text" : "password")"
+                                    placeholder="••••••••" autocomplete="new-password"
+                                    @bind-Value="model.ConfirmationMotDePasse" />
+                <ValidationMessage For="() => model.ConfirmationMotDePasse" />
+                @if (!string.IsNullOrEmpty(model.ConfirmationMotDePasse))
+                {
+                    <div class="match @(Matches ? "ok" : "ko")">
+                        @(Matches ? "✓ Les mots de passe correspondent" : "✕ Les mots de passe ne correspondent pas")
+                    </div>
+                }
+            </div>
+
+            @if (error != null)
+            {
+                <div class="auth-error">⚠ @error</div>
+            }
+
+            <button type="submit" class="btn-submit" disabled="@busy">
+                @if (busy)
+                {
+                    <span class="spinner"></span>
+                    <span>Création du compte…</span>
+                }
+                else
+                {
+                    <span>S'inscrire</span>
+                }
+            </button>
+        </EditForm>
+
+        <p class="auth-foot">Déjà inscrit ? <a href="connexion">Se connecter</a></p>
+    </div>
+</div>
+
+@code {
+    private InscriptionDto model = new();
+    private string? error;
+    private bool busy;
+    private bool showPwd;
+
+    // Aides d'affichage uniquement : la vraie validation reste côté DTO / serveur
+    private string Pwd => model.MotDePasse ?? "";
+    private bool HasLength => Pwd.Length >= 8;
+    private bool HasUpper => Pwd.Any(char.IsUpper);
+    private bool HasDigit => Pwd.Any(char.IsDigit);
+    private bool Matches => Pwd == (model.ConfirmationMotDePasse ?? "");
+
+    private async Task Submit()
+    {
+        busy = true; error = null;
+        var r = await Auth.RegisterAsync(model);
+        if (!r.Ok) { error = r.Error; busy = false; return; }
+        var login = await Auth.LoginAsync(new ConnexionDto { Email = model.Email, MotDePasse = model.MotDePasse });
+        busy = false;
+        Nav.NavigateTo(login.Ok ? "" : "connexion");
+    }
+}

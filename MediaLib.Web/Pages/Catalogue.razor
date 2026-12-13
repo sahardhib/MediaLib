@@ -1,0 +1,119 @@
+﻿@page "/catalogue"
+@inject CatalogApi Api
+
+<section class="catalogue-hero">
+    <h1>Catalogue</h1>
+    <p>Trouvez votre prochaine lecture parmi nos ouvrages.</p>
+
+    <div class="filters">
+        <div class="search-box">
+            <span class="icon">🔍</span>
+            <input type="text" placeholder="Titre ou auteur…"
+                   @bind="recherche" @bind:event="oninput" @onkeydown="OnKey" />
+        </div>
+
+        <select class="filter-select" @bind="categorieId">
+            <option value="">Toutes les catégories</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c.Id">@c.Libelle</option>
+            }
+        </select>
+
+        <select class="filter-select" @bind="tri">
+            <option value="recent">Plus récents</option>
+            <option value="titre">Titre A → Z</option>
+            <option value="titre_desc">Titre Z → A</option>
+            <option value="annee">Année</option>
+        </select>
+
+        <button class="btn-search" @onclick="Rechercher">Rechercher</button>
+    </div>
+</section>
+
+@if (resultat is null)
+{
+    <div class="book-grid">
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="book-card skeleton">
+                <div class="book-cover"></div>
+                <div class="book-body">
+                    <div class="sk-line w-75"></div>
+                    <div class="sk-line w-50"></div>
+                    <div class="sk-line w-25"></div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else if (!resultat.Items.Any())
+{
+    <div class="empty-state">
+        <div class="empty-icon">📚</div>
+        <h5>Aucun résultat</h5>
+        <p>Essayez un autre mot-clé ou une autre catégorie.</p>
+    </div>
+}
+else
+{
+    <p class="result-count">@resultat.TotalCount livre(s) trouvé(s)</p>
+
+    <div class="book-grid">
+        @foreach (var l in resultat.Items)
+        {
+            <article class="book-card">
+                <div class="book-cover" style="--hue:@(Hue(l.Titre))">
+                    <span class="cover-letter">@(string.IsNullOrWhiteSpace(l.Titre) ? "?" : l.Titre[..1].ToUpper())</span>
+                    <span class="cover-tag">@l.CategorieLibelle</span>
+                </div>
+
+                <div class="book-body">
+                    <h5 class="book-title" title="@l.Titre">@l.Titre</h5>
+                    <div class="book-author">@l.AuteurNom</div>
+                    <div class="book-year">@l.AnneePublication</div>
+
+                    <div class="book-footer">
+                        @if (l.NombreDisponibles > 0)
+                        {
+                            <span class="status ok"><i></i>@l.NombreDisponibles disponible(s)</span>
+                        }
+                        else
+                        {
+                            <span class="status ko"><i></i>Indisponible</span>
+                        }
+                        <a href="livres/@l.Id" class="btn-detail">Détail →</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <nav class="pager">
+        <button disabled="@(resultat.Page <= 1)" @onclick="() => Aller(resultat.Page - 1)">←</button>
+        <span>Page <strong>@resultat.Page</strong> / @Math.Max(1, resultat.TotalPages)</span>
+        <button disabled="@(resultat.Page >= resultat.TotalPages)" @onclick="() => Aller(resultat.Page + 1)">→</button>
+    </nav>
+}
+
+@code {
+    private PagedResult<LivreDto>? resultat;
+    private List<CategorieDto> categories = new();
+    private string? recherche;
+    private int? categorieId;
+    private string tri = "recent";
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Api.GetCategoriesAsync();
+        await Aller(1);
+    }
+
+    private async Task Rechercher() => await Aller(1);
+    private async Task OnKey(KeyboardEventArgs e) { if (e.Key == "Enter") await Aller(1); }
+    private async Task Aller(int page) => resultat = await Api.GetLivresAsync(recherche, categorieId, tri, page);
+
+    // Couleur de couverture stable, calculée à partir du titre
+    private static int Hue(string? titre) =>
+        Math.Abs((titre ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}

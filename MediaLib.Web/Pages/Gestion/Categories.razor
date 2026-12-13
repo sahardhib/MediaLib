@@ -1,0 +1,118 @@
+﻿@page "/gestion/categories"
+@attribute [Authorize(Roles = Roles.Bibliothecaire + "," + Roles.Admin)]
+@inject CatalogApi Api
+
+<section class="manage-hero">
+    <div>
+        <h1>Gestion des catégories</h1>
+        <p>Organisez le catalogue par thèmes et genres.</p>
+    </div>
+    <div class="stat"><strong>@liste.Count</strong><span>Catégorie(s)</span></div>
+</section>
+
+@if (message != null)
+{
+    <div class="toast-msg @(ok ? "success" : "error")">
+        <span>@(ok ? "✓" : "⚠") @message</span>
+        <button @onclick="() => message = null">✕</button>
+    </div>
+}
+
+<div class="manage-grid">
+    <!-- ===== Formulaire ===== -->
+    <aside class="form-card @(form.Id != 0 ? "editing" : "")">
+        <div class="form-title">
+            <span class="form-icon">@(form.Id == 0 ? "＋" : "✎")</span>
+            <h3>@(form.Id == 0 ? "Nouvelle catégorie" : "Modifier la catégorie")</h3>
+        </div>
+
+        <EditForm Model="form" OnValidSubmit="Enregistrer">
+            <DataAnnotationsValidator />
+
+            <div class="field">
+                <label>Libellé</label>
+                <InputText class="field-input" placeholder="Ex. Science-fiction" @bind-Value="form.Libelle" />
+                <ValidationMessage For="() => form.Libelle" />
+            </div>
+
+            <div class="form-actions">
+                <button class="btn-submit">@(form.Id == 0 ? "Ajouter" : "Mettre à jour")</button>
+                @if (form.Id != 0)
+                {
+                    <button type="button" class="btn-ghost" @onclick="() => form = new()">Annuler</button>
+                }
+            </div>
+        </EditForm>
+    </aside>
+
+    <!-- ===== Liste ===== -->
+    <section class="list-card">
+        @if (!liste.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon">🏷</div>
+                <h5>Aucune catégorie</h5>
+                <p>Ajoutez votre première catégorie avec le formulaire.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var c in liste)
+            {
+                <div class="cat-row @(form.Id == c.Id ? "is-editing" : "")">
+                    <div class="cat-dot" style="--hue:@Hue(c.Libelle)">@Initiale(c.Libelle)</div>
+
+                    <div class="cat-name">@c.Libelle</div>
+
+                    <div class="row-actions">
+                        @if (confirmId == c.Id)
+                        {
+                            <span class="confirm-text">Supprimer ?</span>
+                            <button class="btn-mini danger-fill" @onclick="() => Supprimer(c.Id)">Confirmer</button>
+                            <button class="btn-mini" @onclick="() => confirmId = null">Annuler</button>
+                        }
+                        else
+                        {
+                            <button class="btn-mini primary"
+                        @onclick="() => form = new CategorieDto { Id = c.Id, Libelle = c.Libelle }">
+                                Modifier
+                            </button>
+                            <button class="btn-mini danger" @onclick="() => confirmId = c.Id">Supprimer</button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private List<CategorieDto> liste = new();
+    private CategorieDto form = new();
+    private int? confirmId;
+    private string? message;
+    private bool ok;
+
+    protected override async Task OnInitializedAsync() => liste = await Api.GetCategoriesAsync();
+
+    private async Task Enregistrer()
+    {
+        var r = form.Id == 0 ? await Api.CreerCategorieAsync(form) : await Api.ModifierCategorieAsync(form);
+        ok = r.Ok; message = r.Ok ? "Catégorie enregistrée." : r.Error;
+        if (r.Ok) { form = new(); liste = await Api.GetCategoriesAsync(); }
+    }
+
+    private async Task Supprimer(int id)
+    {
+        var r = await Api.SupprimerCategorieAsync(id);
+        ok = r.Ok; message = r.Ok ? "Catégorie supprimée." : r.Error;
+        confirmId = null;
+        liste = await Api.GetCategoriesAsync();
+    }
+
+    private static string Initiale(string? s) =>
+        string.IsNullOrWhiteSpace(s) ? "?" : s[..1].ToUpper();
+
+    private static int Hue(string? s) =>
+        Math.Abs((s ?? "").Aggregate(0, (h, c) => h * 31 + c)) % 360;
+}
